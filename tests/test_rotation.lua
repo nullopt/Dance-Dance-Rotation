@@ -1,9 +1,9 @@
 ---@diagnostic disable: need-check-nil, duplicate-set-field, lowercase-global, param-type-mismatch
 local T = {}
 
-local function Chart()
-    package.loaded["chart/normalize"] = nil
-    return require("chart/normalize")
+local function Rotation()
+    package.loaded["rotation/normalize"] = nil
+    return require("rotation/normalize")
 end
 
 local function example()
@@ -28,7 +28,7 @@ local function example()
 end
 
 function T.test_normalizes_example()
-    local c, err = Chart().Normalize(example())
+    local c, err = Rotation().Normalize(example())
     assert(c, err)
     assert(#c.steps == 7, "steps")
     assert(c.steps[3].phase == "trigger" and c.steps[3].tick == 0, "trigger tick 0")
@@ -40,7 +40,7 @@ function T.test_normalizes_example()
 end
 
 function T.test_first_step_becomes_trigger()
-    local c, err = Chart().Normalize({ id = "x", title = "x", steps = {
+    local c, err = Rotation().Normalize({ id = "x", title = "x", steps = {
         { phase = "timed", tick = 3, actions = { { kind = "ability", spriteID = 1, name = "a" } } },
         { phase = "timed", tick = 6, actions = { { kind = "ability", spriteID = 2, name = "b" } } } } })
     assert(c, err)
@@ -51,7 +51,7 @@ end
 local function bad(mutate, wantStep)
     local raw = example()
     mutate(raw.steps)
-    local c, err = Chart().Normalize(raw)
+    local c, err = Rotation().Normalize(raw)
     assert(c == nil, "expected rejection")
     assert(type(err) == "string" and err:find("step " .. wantStep, 1, true), "err: " .. tostring(err))
 end
@@ -65,10 +65,10 @@ function T.test_rejects_malformed()
     bad(function(s) s[1].actions[1].objID = nil end, 1)
     bad(function(s) s[5].phase = "trigger" end, 5)                                   -- second trigger
     bad(function(s) s[4].actions = {} end, 4)
-    local c, err = Chart().Normalize({ id = "x", title = "x", steps = {} })
+    local c, err = Rotation().Normalize({ id = "x", title = "x", steps = {} })
     assert(c == nil and err, "empty steps")
-    local c2, err2 = Chart().Normalize(nil)
-    assert(c2 == nil and err2, "nil chart")
+    local c2, err2 = Rotation().Normalize(nil)
+    assert(c2 == nil and err2, "nil rotation")
 end
 
 return T

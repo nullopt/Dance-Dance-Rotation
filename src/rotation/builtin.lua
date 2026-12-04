@@ -1,14 +1,14 @@
--- Test chart built from whatever is on the given bar (normally bar 1) when F9 is pressed:
+-- Test rotation built from whatever is on the given bar (normally bar 1) when F9 is pressed:
 -- slot 1 is the trigger, then the next 6 filled slots one global cooldown (3 ticks) apart.
 -- Built at arm time because the bar's abilities change with combat style.
-local TestChart = {}
+local TestRotation = {}
 
 local STEPS_AFTER_TRIGGER = 6
 local TICKS_APART = 3
 
 ---@param bar ActionBar.Bar|nil
----@return table|nil raw chart
-function TestChart.FromBar(bar)
+---@return table|nil raw rotation
+function TestRotation.FromBar(bar)
     if bar == nil then return nil end
     local filled = {}
     for _, s in ipairs(bar.slots) do
@@ -23,17 +23,17 @@ function TestChart.FromBar(bar)
     return { id = "test-basic", title = "Test: bar " .. bar.index, style = "Test", steps = steps }
 end
 
--- Combo test chart (F6): same-tick pairs, found by keybind label on any loaded bar at arm time:
+-- Combo test rotation (F6): same-tick pairs, found by keybind label on any loaded bar at arm time:
 --   A (trigger) -> S -> W + R -> E -> 2 + F -> G -> D, 3 ticks apart.
 -- W is the user's ammo swap, 2 their vulnerability bomb. A slot holding an item becomes an item action
 -- (graded on the press), anything else an ability (graded on the cast).
 local COMBO = { { "A" }, { "S" }, { "W", "R" }, { "E" }, { "2", "F" }, { "G" }, { "D" } }
 
 ---@param bars ActionBar.Bar|ActionBar.Bar[]|nil one bar or all loaded bars (searched in order)
----@return table|nil raw chart
+---@return table|nil raw rotation
 ---@return string|nil missing comma-separated keys not found on any bar
-function TestChart.Combo(bars)
-    if bars == nil then return nil, "bars" end
+-- Filled slots by keybind label, first loaded bar first.
+local function slotsByKey(bars)
     if bars.slots ~= nil then bars = { bars } end
     local byKey = {}
     for _, bar in ipairs(bars) do
@@ -45,6 +45,18 @@ function TestChart.Combo(bars)
             end
         end
     end
+    return byKey
+end
+
+-- A slot as a rotation action: an item (graded on the press) or an ability (graded on the cast).
+local function slotAction(s, name)
+    if s.objID ~= nil and s.objID >= 0 then return { kind = "item", objID = s.objID, name = name } end
+    return { kind = "ability", spriteID = s.spriteID, name = name }
+end
+
+function TestRotation.Combo(bars)
+    if bars == nil then return nil, "bars" end
+    local byKey = slotsByKey(bars)
     local missing, steps = {}, {}
     for i, keys in ipairs(COMBO) do
         local actions = {}
@@ -52,10 +64,8 @@ function TestChart.Combo(bars)
             local s = byKey[key]
             if s == nil then
                 missing[#missing + 1] = key
-            elseif s.objID ~= nil and s.objID >= 0 then
-                actions[#actions + 1] = { kind = "item", objID = s.objID, name = key }
             else
-                actions[#actions + 1] = { kind = "ability", spriteID = s.spriteID, name = key }
+                actions[#actions + 1] = slotAction(s, key)
             end
         end
         steps[i] = i == 1 and { phase = "trigger", actions = actions }
@@ -65,8 +75,11 @@ function TestChart.Combo(bars)
     return { id = "test-combo", title = "Test: combo (W+R, 2+F)", style = "Test", steps = steps }
 end
 
--- Rapid Fire test chart (user, 2026-12-04): can a rotation hold a 4.8 s (8 tick) channel?
---   piercing -> grico -> piercing -> deathswift -> imbueshadows -> bolg spec -> gale -> rapid -> snipe -> bolg spec
+-- Rapid Fire test rotation (user, 2026-12-04): can a rotation hold a 4.8 s (8 tick) channel?
+--   piercing -> grico -> piercing -> deathswift (+1 tick: arrow swap) -> imbueshadows -> bolg spec -> gale -> rapid
+--   -> snipe -> bolg spec
+-- The arrow swap (user request 2026-12-04) is whatever is on the slot keyed W when the rotation is built; it is off
+-- the GCD, so it sits 1 tick after Death's Swiftness without moving the steps after it.
 -- Abilities are named by struct ID (PvME names from combat-recorder's abilitymap_pvme.lua, IDs from
 -- runescape-api-stubs csvs/Struct.csv); the icon each shows on the bar is looked up in game at build time.
 -- Bolg spec = the weapon special attack ("spec") with Bow of the Last Guardian equipped; the cast may report as
@@ -79,6 +92,7 @@ local RAPID = {
     { name = "Greater Ricochet", structs = { GRICO } },
     { name = "Piercing Shot", structs = { PIERCING } },
     { name = "Death's Swiftness", structs = { DS, GDS } },
+    { name = "Arrow swap", key = "W", after = 1 }, -- `after` ticks past the previous step; the timeline doesn't move
     { name = "Imbue Shadows", structs = { IMBUE } },
     { name = "Bolg spec", structs = { SPEC, BALANCE_BY_FORCE } },
     { name = "Galeshot", structs = { GALESHOT } },
@@ -94,23 +108,34 @@ local function structIcon(structID)
     return ok and type(icon) == "number" and icon or nil
 end
 
----@return table|nil raw chart
----@return string|nil err the ability whose icon could not be looked up
-function TestChart.Rapid()
-    local steps, tick = {}, 0
+---@param bars ActionBar.Bar[]|nil loaded bars (the arrow swap is found on them by key)
+---@return table|nil raw rotation
+---@return string|nil err the ability whose icon could not be looked up, or the missing key
+function TestRotation.Rapid(bars)
+    local byKey = slotsByKey(bars or {})
+    local steps, tick, last = {}, 0, 0
     for i, entry in ipairs(RAPID) do
         local actions = {}
-        for _, id in ipairs(entry.structs) do
-            local icon = structIcon(id)
-            if icon ~= nil then actions[#actions + 1] = { kind = "ability", spriteID = icon, name = entry.name } end
+        if entry.key ~= nil then
+            local s = byKey[entry.key]
+            if s == nil then return nil, entry.name .. " (key " .. entry.key .. " on your bars)" end
+            actions[1] = slotAction(s, entry.name)
+        else
+            for _, id in ipairs(entry.structs) do
+                local icon = structIcon(id)
+                if icon ~= nil then actions[#actions + 1] = { kind = "ability", spriteID = icon, name = entry.name } end
+            end
         end
         if #actions == 0 then return nil, entry.name end
-        local step = i == 1 and { phase = "trigger", actions = actions } or { phase = "timed", tick = tick, actions = actions }
+        local at = entry.after and (last + entry.after) or tick
+        local step = i == 1 and { phase = "trigger", actions = actions } or { phase = "timed", tick = at, actions = actions }
         step.anyOf = #actions > 1 or nil
         steps[i] = step
-        tick = tick + (entry.ticks or TICKS_APART)
+        if entry.after == nil then
+            last, tick = tick, tick + (entry.ticks or TICKS_APART)
+        end
     end
     return { id = "test-rapid", title = "Test: Rapid Fire (4.8 s)", style = "Ranged", steps = steps }
 end
 
-return TestChart
+return TestRotation

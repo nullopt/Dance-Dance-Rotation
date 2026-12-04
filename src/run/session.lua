@@ -4,7 +4,7 @@
 -- Ability steps are graded on real casts (VarClient 4098), fed to the judge with the cast tick.
 local ActionBar = require("game/actionbar")
 local Backpack = require("game/backpack")
-local Chart = require("chart/normalize")
+local Rotation = require("rotation/normalize")
 local Cues = require("view/cues")
 local Effects = require("view/effects")
 local Gate = require("game/gate")
@@ -33,7 +33,7 @@ local DEFAULTS = { effects = "full", hud = "player", lookAhead = 6, targetKey = 
 local state = "idle"
 local lines, unsaved = {}, 0
 local onResult -- fun(result) | nil: a finished run with at least one judged step
-local s = {} -- current run: chart, opts, bars, locations, checklist, judge, score, tick, ...
+local s = {} -- current run: rotation, opts, bars, locations, checklist, judge, score, tick, ...
 
 function Session.Log(text)
     lines[#lines + 1] = PREFIX .. text
@@ -55,16 +55,16 @@ function Session.OnResult(fn) onResult = fn end
 
 function Session.View() return s end
 
--- Re-read bars/backpack and where every chart action is (bars may change while armed).
+-- Re-read bars/backpack and where every rotation action is (bars may change while armed).
 local function relocate()
     s.bars = ActionBar.ReadBars()
     s.pack = Backpack.ReadSlots()
-    s.locations, s.checklist = Locator.Locate(s.chart, s.bars, s.pack, s.opts.itemPref)
+    s.locations, s.checklist = Locator.Locate(s.rotation, s.bars, s.pack, s.opts.itemPref)
     if s.judge ~= nil then s.judge.locations = s.locations end
 end
 
-local function triggerName(chart)
-    for _, step in ipairs(chart.steps) do
+local function triggerName(rotation)
+    for _, step in ipairs(rotation.steps) do
         if step.phase == "trigger" then return step.actions[1].name end
     end
     return "?"
@@ -72,13 +72,13 @@ end
 
 local function newRun()
     relocate()
-    s.judge = Judge.new(s.chart, s.locations)
+    s.judge = Judge.new(s.rotation, s.locations)
     s.score = Score.new()
     s.frames = FrameStats.new()
     s.tick, s.fraction = 0, 0
-    if not s.judge:CanStart() then return false, "trigger " .. triggerName(s.chart) .. " is not on your bars" end
+    if not s.judge:CanStart() then return false, "trigger " .. triggerName(s.rotation) .. " is not on your bars" end
     state = "armed"
-    Session.Log("armed " .. s.chart.title)
+    Session.Log("armed " .. s.rotation.title)
     for _, row in ipairs(s.checklist) do
         Session.Log("  " .. (row.ok and "ok " or "MISSING ") .. row.name .. " - " .. row.text)
     end
@@ -94,7 +94,7 @@ end
 local function logEnd(reason)
     local sc = s.score
     if onResult ~= nil then
-        local result = Results.FromScore(s.chart, sc, reason)
+        local result = Results.FromScore(s.rotation, sc, reason)
         if result ~= nil then onResult(result) end
     end
     Session.Log("end " .. reason .. " score=" .. sc.points .. " acc=" .. Score.FormatAccuracy(sc:Accuracy()) .. " rank="
@@ -380,20 +380,20 @@ function Session.Now()
     return s.tick + f
 end
 
----@param rawChart table
+---@param rawRotation table
 ---@param opts table|nil
 ---@return boolean ok
 ---@return string message
-function Session.Arm(rawChart, opts)
+function Session.Arm(rawRotation, opts)
     if state ~= "idle" then Session.Disarm() end
     if not Gate.AtWarsRetreat() then return false, "not at War's Retreat" end
-    local chart, err = Chart.Normalize(rawChart)
-    if chart == nil then return false, err or "invalid chart" end
+    local rotation, err = Rotation.Normalize(rawRotation)
+    if rotation == nil then return false, err or "invalid rotation" end
     preloadSounds()
     local o = {}
     for k, v in pairs(DEFAULTS) do o[k] = v end
     for k, v in pairs(opts or {}) do o[k] = v end
-    s = { chart = chart, opts = o, targetKey = type(o.targetKey) == "table" and o.targetKey or KeyLabel.Parse(o.targetKey),
+    s = { rotation = rotation, opts = o, targetKey = type(o.targetKey) == "table" and o.targetKey or KeyLabel.Parse(o.targetKey),
           effects = Effects.new({ effects = o.effects, palette = o.palette }) }
     local ok, msg = newRun()
     if not ok then

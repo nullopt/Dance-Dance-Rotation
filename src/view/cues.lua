@@ -96,7 +96,7 @@ local function ghosts(place, now, C, opts, main)
     return out
 end
 
----@param view table Session.View(): chart, judge, locations
+---@param view table Session.View(): rotation, judge, locations
 ---@param now number fractional server tick
 ---@param opts {style: "shrink"|"drop", lookAhead: integer, palette: "default"|"colourblind", targetPlace: (fun(view): table)|nil}
 -- The earliest pending step's cues carry `next` and `slot` (the box they land on), so the overlay can mark

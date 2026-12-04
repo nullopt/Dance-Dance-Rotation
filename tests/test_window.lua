@@ -23,7 +23,7 @@ local function setup(stored)
     barSlots = { { index = 1, key = "A", spriteID = 10, visible = true, x = 0, y = 0, w = 30, h = 30 } }
     package.loaded["game/actionbar"] = { ReadBars = function() return { { index = 1, slots = barSlots } } end }
     package.loaded["game/backpack"] = { ReadSlots = function() return {} end }
-    for _, m in ipairs({ "view/window", "view/settingspage", "view/uilog", "game/watch", "chart/library", "store/settings", "store/results", "chart/code", "chart/normalize", "chart/builtin",
+    for _, m in ipairs({ "view/window", "view/settingspage", "view/uilog", "game/watch", "rotation/library", "store/settings", "store/results", "rotation/code", "rotation/normalize", "rotation/builtin",
                          "run/locator", "game/keylabel" }) do
         package.loaded[m] = nil
     end
@@ -38,7 +38,7 @@ local function setup(stored)
         return sk
     end }
     require("store/settings").Load()
-    require("chart/library").Load()
+    require("rotation/library").Load()
     local W = require("view/window")
     local calls = { arms = {}, disarms = 0 }
     W.Init({
@@ -50,27 +50,27 @@ end
 
 local function fire(name, payload) for _, fn in pairs(handlers[name] or {}) do fn(payload) end end
 local function open() fire("ContentLayerReady", { component = { width = 229, height = 243 } }); return Fake.views[#Fake.views] end
-local function charts(view) return view.tabs:GetPage(1) end
+local function rotations(view) return view.tabs:GetPage(1) end
 local function results(view) return view.tabs:GetPage(2) end
 local function ids(list)
     local out = {}
     for _, e in ipairs(list.entries) do out[#out + 1] = e.id end
     return table.concat(out, ",")
 end
--- Charts page: the status line is its last text label. Results page: title, then summary.
+-- Rotations page: the status line is its last text label. Results page: title, then summary.
 local function status(page) return page.labels[#page.labels].content end
 local function summary(page) return page.labels[2] end
 local function title(page) return page.labels[1] end
 
-function T.test_builds_charts_page()
-    setup({ charts = CODE })
+function T.test_builds_rotations_page()
+    setup({ rotations = CODE })
     local view = open()
-    local page = charts(view)
+    local page = rotations(view)
     assert(ids(page.list) == "test-combo,test-basic,test-rapid,v1", ids(page.list))
     assert(page.list.entries[1].selected == true, "selected entry marked")
     assert(page.buttons.Import and page.buttons.Start and page.buttons.Stop and page.buttons.Delete, "buttons")
     assert(page.field.options.maxLength == 8000, "paste length")
-    assert(view.tabs.active == 1, "Charts tab first")
+    assert(view.tabs.active == 1, "Rotations tab first")
 end
 
 -- Resizing the Plugins window clears the layer and fires ContentLayerReady on every step; rebuilding the
@@ -164,7 +164,7 @@ end
 
 function T.test_list_and_requirements_share_leftover_height()
     setup()
-    local page = charts(open())
+    local page = rotations(open())
     -- Fake page: 400 visible, 250 laid out, so 150 spare split 1:1.
     assert(page.list.height == 76 + 75, "list grows by half: " .. tostring(page.list.height))
     assert(page.list.widthAnchor == 1.0, "list keeps filling the width")
@@ -182,13 +182,13 @@ end
 
 function T.test_import_good_code()
     setup()
-    local page = charts(open())
+    local page = rotations(open())
     page.field.text = "  " .. CODE .. "\n"
     page.buttons.Import.action()
     assert(ids(page.list) == "test-combo,test-basic,test-rapid,v1", ids(page.list))
     assert(status(page) == "Imported Vorkath · 2 steps", status(page))
     assert(page.field.text == "", "field cleared")
-    assert(require("chart/library").Selected() == "v1", "imported chart selected")
+    assert(require("rotation/library").Selected() == "v1", "imported rotation selected")
     local req = page.tables[1].rows
     assert(req[1].ok == true and req[1].name == "grico" and req[1].where == "bar 1 · A", "grico found")
     assert(req[2].ok == false and req[2].where == "not on any bar", "snipe missing")
@@ -197,8 +197,8 @@ end
 -- The game font has no check glyphs: the mark column draws a game sprite (tick as in UnifiedLogs, a cross for
 -- missing), clickthrough, centred in the cell.
 function T.test_requirement_marks_are_sprites()
-    setup({ charts = CODE, ui_state = { selected = "v1" } })
-    local page = charts(open())
+    setup({ rotations = CODE, ui_state = { selected = "v1" } })
+    local page = rotations(open())
     local col = page.tables[1].options.columns[1]
     assert(col.key == "ok" and type(col.render) == "function", "mark column renders")
     local function draw(ok)
@@ -215,17 +215,17 @@ end
 
 function T.test_import_bad_code_shows_message()
     setup()
-    local page = charts(open())
+    local page = rotations(open())
     page.field.text = "hello"
     page.buttons.Import.action()
     assert(status(page) == "not a DDR1 code", status(page))
     assert(page.field.text == "hello", "kept for fixing")
-    assert(Mock.db.charts == nil, "nothing saved")
+    assert(Mock.db.rotations == nil, "nothing saved")
 end
 
 function T.test_start_arms_with_settings()
-    local _, calls = setup({ charts = CODE, ui_state = { selected = "v1" }, settings = { style = "shrink" } })
-    local page = charts(open())
+    local _, calls = setup({ rotations = CODE, ui_state = { selected = "v1" }, settings = { style = "shrink" } })
+    local page = rotations(open())
     page.buttons.Start.action()
     assert(#calls.arms == 1 and calls.arms[1].raw.id == "v1", "armed v1")
     assert(calls.arms[1].opts.style == "shrink" and calls.arms[1].opts.targetKey.key == "TAB", "settings")
@@ -236,37 +236,37 @@ end
 
 function T.test_start_reports_build_error()
     local _, calls = setup()
-    local page = charts(open())
+    local page = rotations(open())
     page.buttons.Start.action() -- test-combo needs keys S, W, ... that are not on the bars
     assert(#calls.arms == 0, "not armed")
-    assert(status(page):find("combo chart needs keys", 1, true), status(page))
+    assert(status(page):find("combo rotation needs keys", 1, true), status(page))
 end
 
 function T.test_select_updates_requirements()
-    setup({ charts = CODE })
-    local page = charts(open())
+    setup({ rotations = CODE })
+    local page = rotations(open())
     page.list.options.onChange(page.list, "v1", true)
-    assert(require("chart/library").Selected() == "v1", "selected")
+    assert(require("rotation/library").Selected() == "v1", "selected")
     assert(page.tables[1].rows[1].name == "grico", "requirements for v1")
     page.list.options.onChange(page.list, "v1", false) -- deselect events are ignored
-    assert(require("chart/library").Selected() == "v1", "still v1")
+    assert(require("rotation/library").Selected() == "v1", "still v1")
 end
 
 function T.test_delete_builtin_refused()
-    setup({ charts = CODE, ui_state = { selected = "v1" } })
-    local page = charts(open())
+    setup({ rotations = CODE, ui_state = { selected = "v1" } })
+    local page = rotations(open())
     page.buttons.Delete.action()
     assert(ids(page.list) == "test-combo,test-basic,test-rapid", ids(page.list))
     assert(status(page) == "Deleted Vorkath", status(page))
     page.buttons.Delete.action()
-    assert(status(page) == "Built-in charts can't be deleted", status(page))
+    assert(status(page) == "Built-in rotations can't be deleted", status(page))
 end
 
 function T.test_unseen_result_opens_results_tab()
     local W = setup()
     local view = open()
     assert(summary(results(view)).content:find("No runs yet", 1, true), "empty state")
-    local result = { chartID = "v1", title = "Vorkath", points = 8400, accuracy = 96, grade = "S", bestCombo = 12,
+    local result = { rotationID = "v1", title = "Vorkath", points = 8400, accuracy = 96, grade = "S", bestCombo = 12,
                      rows = { { name = "grico", perfect = 2, good = 0, miss = 0, notOnBar = 0 },
                               { name = "ballista", perfect = 0, good = 0, miss = 1, notOnBar = 1 } } }
     require("store/results").Save(result)
@@ -277,7 +277,7 @@ function T.test_unseen_result_opens_results_tab()
     assert(view.tabs.active == 2, "opens on Results once")
     assert(title(results(view)).content == "Vorkath", "title")
     view = open()
-    assert(view.tabs.active == 1, "then Charts again")
+    assert(view.tabs.active == 1, "then Rotations again")
 end
 
 function T.test_settings_change_saves()
@@ -323,7 +323,7 @@ end
 
 function T.test_requirements_columns_fit()
     setup()
-    local page = charts(open())
+    local page = rotations(open())
     local t = page.tables[1].options
     local sum = 0
     for _, c in ipairs(t.columns) do sum = sum + c.width end
@@ -335,15 +335,15 @@ function T.test_button_errors_do_not_escape()
     package.loaded["view/window"] = nil
     local W = require("view/window")
     W.Init({ arm = function() error("boom") end, disarm = function() error("boom") end })
-    local page = charts(open())
+    local page = rotations(open())
     page.buttons.Start.action()
     page.buttons.Stop.action()
 end
 
 function T.test_actions_logged_to_ui_report()
-    setup({ charts = CODE, ui_state = { selected = "v1" } })
-    local page = charts(open())
-    assert(status(page) == "Ready: pick a chart and press Start (War's Retreat only)", status(page))
+    setup({ rotations = CODE, ui_state = { selected = "v1" } })
+    local page = rotations(open())
+    assert(status(page) == "Ready: pick a rotation and press Start (War's Retreat only)", status(page))
     page.buttons.Start.action()
     local r = Mock.db.ui_report or ""
     assert(r:find("content built", 1, true), "build logged: " .. r)
@@ -353,7 +353,7 @@ end
 function T.test_results_columns_and_avg_ms()
     local W = setup()
     local view = open()
-    local result = { chartID = "v1", title = "V", points = 2700, accuracy = 92, grade = "S", bestCombo = 7,
+    local result = { rotationID = "v1", title = "V", points = 2700, accuracy = 92, grade = "S", bestCombo = 7,
                      rows = { { name = "Snipe", perfect = 1, great = 2, good = 0, early = 1, miss = 0, notOnBar = 0,
                                 avgMs = 312 },
                               { name = "Galeshot", perfect = 0, great = 0, good = 0, early = 0, miss = 1,
@@ -414,8 +414,8 @@ end
 -- ACTIONBAR<n>_OBJ<m>, a bar swap for COMBATV2_ACTIONBAR_CURRENT_BAR_BASE_VAR_<n>, a backpack change
 -- InventoryUpdated for inventory 93. The table refreshes two logic ticks later (the bar redraws first).
 local function liveSetup()
-    setup({ charts = CODE, ui_state = { selected = "v1" } })
-    local page = charts(open())
+    setup({ rotations = CODE, ui_state = { selected = "v1" } })
+    local page = rotations(open())
     fire("Logic", { logicTick = 100 })
     assert(page.tables[1].rows[2].ok == false, "snipe missing at first")
     barSlots[2] = { index = 2, key = "S", spriteID = 11, visible = true, x = 36, y = 0, w = 30, h = 30 }

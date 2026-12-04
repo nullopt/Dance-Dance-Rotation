@@ -1,6 +1,6 @@
 -- Dance Dance Rotation — entry point.
--- The plugin window (ribbon icon: Charts + Results; settings cog: Settings) arms runs; see view/window.lua.
-local Library = require("chart/library")
+-- The plugin window (ribbon icon: Rotations + Results; settings cog: Settings) arms runs; see view/window.lua.
+local Library = require("rotation/library")
 local Results = require("store/results")
 local Session = require("run/session")
 local Settings = require("store/settings")

@@ -2,8 +2,8 @@
 local T = {}
 
 local function CC()
-    package.loaded["chart/code"] = nil
-    return require("chart/code")
+    package.loaded["rotation/code"] = nil
+    return require("rotation/code")
 end
 
 local EXAMPLE = "DDR1;id=vorkath-1;title=Vorkath — no SoF proc;style=Ranged|s:i12345@deathspore arrows|s:xEnter portal"
@@ -35,9 +35,9 @@ function T.test_decodes_example()
         and raw.steps[6].actions[2].spriteID == 14264, "release")
     assert(raw.steps[7].anyOf == true and raw.steps[7].note == "at 2+ primordial ice stacks", "anyOf + note")
     assert(#raw.steps == 7, "count")
-    package.loaded["chart/normalize"] = nil
-    local chart, cerr = require("chart/normalize").Normalize(raw)
-    assert(chart, cerr)
+    package.loaded["rotation/normalize"] = nil
+    local rotation, cerr = require("rotation/normalize").Normalize(raw)
+    assert(rotation, cerr)
 end
 
 function T.test_round_trip()

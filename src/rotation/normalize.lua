@@ -1,32 +1,32 @@
--- Validates and normalises a chart (the v1 <-> v2 contract, see the trainer spec).
+-- Validates and normalises a rotation (the v1 <-> v2 contract, see the trainer spec).
 -- Ticks are explicit; tick 0 is the trigger press. Never errors on bad input: returns nil, message.
-local Chart = {}
+local Rotation = {}
 
 local KINDS = { ability = true, item = true, target = true, text = true }
 local PHASES = { setup = true, trigger = true, timed = true }
 local MODS = { stall = true, release = true, equip = true }
 
----@class Chart.Action
+---@class Rotation.Action
 ---@field kind "ability"|"item"|"target"|"text"
 ---@field name string
 ---@field spriteID integer|nil
 ---@field objID integer|nil
 ---@field key string            "<step index>:<action index>"
 
----@class Chart.Step
+---@class Rotation.Step
 ---@field index integer
 ---@field phase "setup"|"trigger"|"timed"
 ---@field tick integer|nil      trigger 0, timed >= 1, setup nil
----@field actions Chart.Action[]
+---@field actions Rotation.Action[]
 ---@field anyOf boolean
 ---@field mod "stall"|"release"|"equip"|nil
 ---@field note string|nil
 
----@class Chart
+---@class Rotation
 ---@field id string
 ---@field title string
 ---@field style string|nil
----@field steps Chart.Step[]
+---@field steps Rotation.Step[]
 
 local function checkAction(raw, phase, where)
     if type(raw) ~= "table" or not KINDS[raw.kind] then return nil, where .. ": unknown action kind" end
@@ -37,16 +37,16 @@ local function checkAction(raw, phase, where)
 end
 
 ---@param raw table|nil
----@return Chart|nil chart
+---@return Rotation|nil rotation
 ---@return string|nil err
-function Chart.Normalize(raw)
+function Rotation.Normalize(raw)
     if type(raw) ~= "table" or type(raw.steps) ~= "table" or #raw.steps == 0 then
-        return nil, "chart has no steps"
+        return nil, "rotation has no steps"
     end
     local hasTrigger = false
     for _, s in ipairs(raw.steps) do if type(s) == "table" and s.phase == "trigger" then hasTrigger = true end end
 
-    local chart = { id = raw.id, title = raw.title or raw.id or "Untitled", style = raw.style, steps = {} }
+    local rotation = { id = raw.id, title = raw.title or raw.id or "Untitled", style = raw.style, steps = {} }
     local triggers, lastTick, seenTimed = 0, 0, false
     for i, rs in ipairs(raw.steps) do
         local where = "step " .. i
@@ -81,9 +81,9 @@ function Chart.Normalize(raw)
             step.actions[j] = { kind = ra.kind, name = ra.name or ra.kind, spriteID = ra.spriteID, objID = ra.objID,
                                 key = i .. ":" .. j }
         end
-        chart.steps[i] = step
+        rotation.steps[i] = step
     end
-    return chart, nil
+    return rotation, nil
 end
 
-return Chart
+return Rotation

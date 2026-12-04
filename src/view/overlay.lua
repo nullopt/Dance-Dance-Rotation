@@ -236,10 +236,10 @@ local PULSE_COLOUR = { 0.22, 1, 0.53, 1 }
 -- ASCII markers: the game fonts may lack check-mark glyphs.
 ---@param now number seconds
 function Overlay.ArmedCard(view, now)
-    local lines = { view.chart.title }
+    local lines = { view.rotation.title }
     local current = view.judge and view.judge.setupIndex or 1
     local trigger
-    for i, step in ipairs(view.chart.steps) do
+    for i, step in ipairs(view.rotation.steps) do
         if step.phase == "setup" then
             local name = step.actions[1].name
             local mark = i < current and "[x] " or i == current and "> " or "[ ] "
@@ -325,7 +325,7 @@ function Overlay.DrawCues(cues, extras)
         if c.tag ~= nil then -- "TC" on the Target Cycle spot
             label(texts, c.tag, "MUSEO_SANS_13PT_BOLD", c.rgba, c.x - sx, c.y - oy + c.h / 2 - 8, c.w, 16, true)
         end
-        if c.note ~= nil then -- chart note (e.g. "skip if already equipped"), right of the square
+        if c.note ~= nil then -- rotation note (e.g. "skip if already equipped"), right of the square
             label(texts, c.note, "MUSEO_SANS_13PT_BOLD", c.rgba, c.x - sx + c.w + c.thickness + 6, c.y - oy + c.h / 2 - 8,
                 220, 16, false, true)
         end

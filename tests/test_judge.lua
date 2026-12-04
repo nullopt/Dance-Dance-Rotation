@@ -2,8 +2,8 @@
 local T = {}
 
 local function load()
-    for _, m in ipairs({ "run/judge", "chart/normalize" }) do package.loaded[m] = nil end
-    return require("run/judge"), require("chart/normalize")
+    for _, m in ipairs({ "run/judge", "rotation/normalize" }) do package.loaded[m] = nil end
+    return require("run/judge"), require("rotation/normalize")
 end
 
 local function A(spriteID, name) return { kind = "ability", spriteID = spriteID, name = name or ("a" .. spriteID) } end
@@ -11,10 +11,10 @@ local function slotPlace(bar, slot) return { where = "bar", bar = bar, slot = sl
 local function S(bar, slot) return { kind = "slot", bar = bar, slot = slot } end
 local function I(objID) return { kind = "item", objID = objID, name = "i" .. objID } end
 
--- steps: raw chart steps; places: { ["step:action"] = place or {place, place} } (nil = missing)
+-- steps: raw rotation steps; places: { ["step:action"] = place or {place, place} } (nil = missing)
 local function judge(steps, places)
-    local Judge, Chart = load()
-    local c = assert(Chart.Normalize({ id = "t", title = "t", steps = steps }))
+    local Judge, Rotation = load()
+    local c = assert(Rotation.Normalize({ id = "t", title = "t", steps = steps }))
     local locations = {}
     for key, p in pairs(places or {}) do
         local alts = p.where and { p } or p
@@ -77,7 +77,7 @@ function T.test_setup_steps_in_order()
     assert(j.state == "armed", "still armed until trigger")
 end
 
--- Timing: trigger pressed at 40 -> assumed cast 41 (anchor 41, chart tick 0); step tick 3 -> ready R = 44.
+-- Timing: trigger pressed at 40 -> assumed cast 41 (anchor 41, rotation tick 0); step tick 3 -> ready R = 44.
 -- Abilities are graded on the real cast tick (VarClient 4098), not on the key press.
 
 -- Plays server ticks 41..47 like the session does: Advance first, then a cast of that tick.
@@ -355,15 +355,15 @@ function T.test_cast_after_deadline_reanchors_only()
     assert(types(j:Cast(2, 49)) == "hit:great,end", "step tick 6 on time")
 end
 
-function T.test_off_chart_cast_ignored()
+function T.test_off_rotation_cast_ignored()
     local j = threeSteps()
     j:Cast(1, 41)
-    assert(types(j:Cast(99, 44)) == "", "off-chart cast")
+    assert(types(j:Cast(99, 44)) == "", "off-rotation cast")
     assert(types(j:Advance(46)) == "miss", "step still misses")
     assert(j:Ready(j.records[2]) == 47, "timeline unchanged")
 end
 
-function T.test_off_chart_cast_while_armed_ignored()
+function T.test_off_rotation_cast_while_armed_ignored()
     local j = basic()
     assert(types(j:Cast(2, 30)) == "" and j.state == "armed", "a timed step's ability does not start the run")
 end

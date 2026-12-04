@@ -1,4 +1,4 @@
--- Finds where each chart action lives on the player's bars/backpack and builds the pre-start checklist.
+-- Finds where each rotation action lives on the player's bars/backpack and builds the pre-start checklist.
 -- Abilities match by icon (spriteID); items by item ID on a bar slot (objID) or in the backpack.
 -- Only visible slots count: a hidden bar or closed backpack tab can't be pressed.
 local KeyLabel = require("game/keylabel")
@@ -61,13 +61,13 @@ local function placesFor(action, bars, packSlots, itemPref)
     return {}
 end
 
----@param chart Chart
+---@param rotation Rotation
 ---@param bars ActionBar.Bar[]
 ---@param packSlots BackpackSlot[]|nil
 ---@param itemPref "bar"|"pack"
 ---@return table<string, {primary: table, alts: table[]}> locations
 ---@return {name: string, ok: boolean, text: string}[] checklist
-function Locator.Locate(chart, bars, packSlots, itemPref)
+function Locator.Locate(rotation, bars, packSlots, itemPref)
     local locations, checklist, listed = {}, {}, {}
     local function row(id, action, places)
         if listed[id] then return end
@@ -78,7 +78,7 @@ function Locator.Locate(chart, bars, packSlots, itemPref)
         else text = "not on any bar" end
         checklist[#checklist + 1] = { name = action.name, ok = #places > 0, text = text }
     end
-    for _, step in ipairs(chart.steps) do
+    for _, step in ipairs(rotation.steps) do
         -- An either-or step is one row: the first option found (else the first option, missing).
         local anyIDs, anyAction, anyPlaces = {}, nil, {}
         for _, action in ipairs(step.actions) do

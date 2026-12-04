@@ -2,7 +2,7 @@
 -- src/ is the plugin root; dev/ tools (not shipped) resolve as "dev/..." from the repo root.
 package.path = "src/?.lua;tests/?.lua;dev/tests/?.lua;./?.lua;" .. package.path
 
-local FILES = { "test_actionbar", "test_backpack", "test_chart", "test_chart_code", "test_cues", "test_effects", "test_framestats", "test_gate", "test_input", "test_inspector", "test_judge", "test_keylabel", "test_library", "test_locator", "test_main", "test_overlay", "test_probe", "test_results", "test_score", "test_session", "test_settings", "test_target", "test_timing", "test_window",
+local FILES = { "test_actionbar", "test_backpack", "test_rotation", "test_rotation_code", "test_cues", "test_effects", "test_framestats", "test_gate", "test_input", "test_inspector", "test_judge", "test_keylabel", "test_library", "test_locator", "test_main", "test_overlay", "test_probe", "test_results", "test_score", "test_session", "test_settings", "test_target", "test_timing", "test_window",
                 "test_devkeys", "test_skeleton" }
 local passed, failed = 0, 0
 

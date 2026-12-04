@@ -19,7 +19,7 @@ end
 function T.test_from_score()
     local Results, Score = R()
     local r = Results.FromScore({ id = "v1", title = "Vorkath" }, scored(Score), "complete")
-    assert(r.chartID == "v1" and r.title == "Vorkath", "chart")
+    assert(r.rotationID == "v1" and r.title == "Vorkath", "rotation")
     assert(r.points == 450 and r.accuracy == 50 and r.grade == "D" and r.bestCombo == 2, "numbers")
     assert(Results.FromScore({ id = "v1", title = "V" }, scored(Score), "misses").grade == "E", "failed run: E")
     assert(Results.FromScore({ id = "v1", title = "V" }, scored(Score), "disarmed").grade == "E", "stopped run: E")
@@ -71,7 +71,9 @@ function T.test_loads_old_five_field_rows()
     local Results = R()
     Mock.db.last_result = { chartID = "v1", title = "V", points = 300, accuracy = 100, grade = "S", bestCombo = 1,
                             rows = "Snipe	1	0	0	0" }
-    local r = Results.Last().rows[1]
+    local last = Results.Last()
+    assert(last.rotationID == "v1", "chartID saved before the rename reads as rotationID")
+    local r = last.rows[1]
     assert(r and r.name == "Snipe" and r.perfect == 1 and r.great == 0 and r.early == 0 and r.avgMs == nil,
         "old result still loads")
 end

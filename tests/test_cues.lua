@@ -2,8 +2,8 @@
 local T = {}
 
 local function load()
-    for _, m in ipairs({ "view/cues", "run/judge", "chart/normalize" }) do package.loaded[m] = nil end
-    return require("view/cues"), require("run/judge"), require("chart/normalize")
+    for _, m in ipairs({ "view/cues", "run/judge", "rotation/normalize" }) do package.loaded[m] = nil end
+    return require("view/cues"), require("run/judge"), require("rotation/normalize")
 end
 
 local SLOT = { where = "bar", bar = 1, slot = 2, x = 600, y = 980, w = 30, h = 30 }
@@ -11,17 +11,17 @@ local SLOT = { where = "bar", bar = 1, slot = 2, x = 600, y = 980, w = 30, h = 3
 -- A running view: trigger at tick 0, one timed step at tick 13 -> castable at 13 (lands and turns
 -- green at 13, green until 14).
 local function view(stepExtra)
-    local Cues, Judge, Chart = load()
+    local Cues, Judge, Rotation = load()
     local timed = { phase = "timed", tick = 13, actions = { { kind = "ability", spriteID = 2, name = "S" } } }
     for k, v in pairs(stepExtra or {}) do timed[k] = v end
-    local c = assert(Chart.Normalize({ id = "t", title = "t", steps = {
+    local c = assert(Rotation.Normalize({ id = "t", title = "t", steps = {
         { phase = "trigger", actions = { { kind = "ability", spriteID = 1, name = "A" } } }, timed } }))
     local locations = { ["1:1"] = { primary = { where = "bar", bar = 1, slot = 1, x = 564, y = 980, w = 30, h = 30 } },
                         ["2:1"] = { primary = SLOT, alts = { SLOT } } }
     locations["1:1"].alts = { locations["1:1"].primary }
     local j = Judge.new(c, locations)
-    j:Cast(1, 1) -- trigger cast: chart tick 0 on tick 1
-    return Cues, { chart = c, judge = j, locations = locations, bars = {} }
+    j:Cast(1, 1) -- trigger cast: rotation tick 0 on tick 1
+    return Cues, { rotation = c, judge = j, locations = locations, bars = {} }
 end
 
 local function one(Cues, v, now, opts)
@@ -114,15 +114,15 @@ function T.test_hit_action_disappears()
 end
 
 function T.test_target_uses_target_place()
-    local Cues, Judge, Chart = load()
-    local c = assert(Chart.Normalize({ id = "t", title = "t", steps = {
+    local Cues, Judge, Rotation = load()
+    local c = assert(Rotation.Normalize({ id = "t", title = "t", steps = {
         { phase = "trigger", actions = { { kind = "ability", spriteID = 1, name = "A" } } },
         { phase = "timed", tick = 3, actions = { { kind = "target", name = "tc" } } } } }))
     local trig = { where = "bar", bar = 1, slot = 1, x = 564, y = 980, w = 30, h = 30 }
     local locations = { ["1:1"] = { primary = trig, alts = { trig } }, ["2:1"] = { primary = { where = "target" }, alts = { { where = "target" } } } }
     local j = Judge.new(c, locations)
-    j:Cast(1, 1) -- trigger cast: chart tick 0 on tick 1
-    local list = Cues.Compute({ chart = c, judge = j, locations = locations }, 3.2,
+    j:Cast(1, 1) -- trigger cast: rotation tick 0 on tick 1
+    local list = Cues.Compute({ rotation = c, judge = j, locations = locations }, 3.2,
         { style = "shrink", lookAhead = 3, palette = "default",
           targetPlace = function() return { where = "tc", x = 564, y = 932, w = 30, h = 30 } end })
     assert(list[1] and list[1].x == 564 and list[1].y == 932, "cue at TC spot")
@@ -172,16 +172,16 @@ end
 -- Next-ability marker (user request 2026-12-04): the earliest pending step's cues carry `next` and the slot box,
 -- so the overlay can outline the slot being dropped onto when bars are stacked.
 function T.test_next_step_marked_with_slot()
-    local Cues, Judge, Chart = load()
-    local c = assert(Chart.Normalize({ id = "t", title = "t", steps = {
+    local Cues, Judge, Rotation = load()
+    local c = assert(Rotation.Normalize({ id = "t", title = "t", steps = {
         { phase = "trigger", actions = { { kind = "ability", spriteID = 1, name = "A" } } },
         { phase = "timed", tick = 3, actions = { { kind = "ability", spriteID = 2, name = "S" } } },
         { phase = "timed", tick = 6, actions = { { kind = "ability", spriteID = 3, name = "D" } } } } }))
     local function slot(n) local p = { where = "bar", bar = 1, slot = n, x = 528 + 36 * n, y = 980, w = 30, h = 30 }; return { primary = p, alts = { p } } end
     local locations = { ["1:1"] = slot(1), ["2:1"] = slot(2), ["3:1"] = slot(3) }
     local j = Judge.new(c, locations)
-    j:Cast(1, 1) -- trigger cast: chart tick 0 on tick 1
-    local v = { chart = c, judge = j, locations = locations }
+    j:Cast(1, 1) -- trigger cast: rotation tick 0 on tick 1
+    local v = { rotation = c, judge = j, locations = locations }
     local opts = { style = "drop", lookAhead = 8, palette = "default" }
     local list = Cues.Compute(v, 1, opts)
     assert(#list == 2, "both steps visible: " .. #list)

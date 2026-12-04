@@ -14,7 +14,7 @@ local function loadMain()
     runs.session = { state = "idle", arms = 0, disarms = 0 }
     package.loaded["run/session"] = {
         State = function() return runs.session.state end,
-        Arm = function(c, o) runs.session.state = "armed"; runs.session.arms = runs.session.arms + 1; runs.session.chart = c; runs.session.opts = o; return true, "armed" end,
+        Arm = function(c, o) runs.session.state = "armed"; runs.session.arms = runs.session.arms + 1; runs.session.rotation = c; runs.session.opts = o; return true, "armed" end,
         Disarm = function() runs.session.state = "idle"; runs.session.disarms = runs.session.disarms + 1 end,
         OnResult = function(fn) runs.session.onResult = fn end,
     }
@@ -26,7 +26,7 @@ local function loadMain()
     }
     runs.loaded = { settings = 0, library = 0 }
     package.loaded["store/settings"] = { Load = function() runs.loaded.settings = runs.loaded.settings + 1 end }
-    package.loaded["chart/library"] = { Load = function() runs.loaded.library = runs.loaded.library + 1 end }
+    package.loaded["rotation/library"] = { Load = function() runs.loaded.library = runs.loaded.library + 1 end }
     package.loaded["store/results"] = { Save = function(r) runs.saved = r end }
     PluginShutdown = nil
     package.loaded["main"] = nil
@@ -48,9 +48,9 @@ end
 
 function T.test_window_wired_to_session()
     local runs = loadMain()
-    assert(runs.loaded.settings == 1 and runs.loaded.library == 1, "settings and charts loaded at start")
+    assert(runs.loaded.settings == 1 and runs.loaded.library == 1, "settings and rotations loaded at start")
     local ok, msg = runs.window.deps.arm({ id = "x" }, { style = "shrink" })
-    assert(ok and msg == "armed" and runs.session.chart.id == "x" and runs.session.opts.style == "shrink", "arm")
+    assert(ok and msg == "armed" and runs.session.rotation.id == "x" and runs.session.opts.style == "shrink", "arm")
     runs.window.deps.disarm()
     assert(runs.session.disarms == 1, "disarm")
 end

@@ -194,7 +194,7 @@ local function toggleWindow()
     win:SetHeaderLayout(0, 0, 0, 0, ui.GroupBoxHeaderAlignMode.LEFT)
     win:SetSize(440, 160)
     win:SetPos(200, 200)
-    -- SPIKE (P4 chart import): does the game's text box accept a pasted chart code, and how long?
+    -- SPIKE (P4 rotation import): does the game's text box accept a pasted rotation code, and how long?
     local input
     if ui.InputField ~= nil then
         input = ui.InputField.new(win)

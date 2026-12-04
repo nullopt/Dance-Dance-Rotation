@@ -51,19 +51,19 @@ local function setup(bars, square)
         end
         return nil
     end }
-    for _, m in ipairs({ "run/session", "view/cues", "view/overlay", "chart/normalize", "game/gate", "run/locator", "run/input", "run/judge", "run/score", "game/keylabel", "game/actionbar", "game/backpack" }) do
+    for _, m in ipairs({ "run/session", "view/cues", "view/overlay", "rotation/normalize", "game/gate", "run/locator", "run/input", "run/judge", "run/score", "game/keylabel", "game/actionbar", "game/backpack" }) do
         package.loaded[m] = nil
     end
     return require("run/session")
 end
 
 -- Trigger A, then S R E at ticks 3, 6, 9.
-local function chart()
+local function rotation()
     local steps = { { phase = "trigger", actions = { { kind = "ability", spriteID = 501, name = "A" } } } }
     for i = 2, 4 do
         steps[#steps + 1] = { phase = "timed", tick = (i - 1) * 3, actions = { { kind = "ability", spriteID = SPRITES[i], name = LABELS[i] } } }
     end
-    return { id = "t", title = "Test chart", steps = steps }
+    return { id = "t", title = "Test rotation", steps = steps }
 end
 
 local function key(name) fire("KeyDown", { gameKey = KEYS[name], modifiers = 0, isRepeat = false }) end
@@ -75,7 +75,7 @@ local function has(needle) return report():find(needle, 1, true) ~= nil end
 
 function T.test_arm_outside_wars_fails()
     local Run = setup(nil, 159)
-    local ok, msg = Run.Arm(chart(), {})
+    local ok, msg = Run.Arm(rotation(), {})
     assert(ok == false and msg == "not at War's Retreat", tostring(msg))
     assert(Run.State() == "idle", "stays idle")
     key("A")
@@ -84,14 +84,14 @@ end
 
 function T.test_arm_reports_missing_trigger()
     local Run = setup({ myBar({ [1] = Mock.slot("A", 999, 611, 988) }) })
-    local ok, msg = Run.Arm(chart(), {})
+    local ok, msg = Run.Arm(rotation(), {})
     assert(ok == false and msg:find("is not on your bars", 1, true), tostring(msg))
 end
 
 function T.test_full_run_logs_and_rearms()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
-    assert(Run.State() == "armed" and has("[run] armed Test chart"), report())
+    assert(Run.Arm(rotation(), {}))
+    assert(Run.State() == "armed" and has("[run] armed Test rotation"), report())
     key("A")
     assert(Run.State() == "armed", "the key press alone does not start (could be typing in chat)")
     ticks(1); cast(501)            -- trigger cast on tick 1 starts the run
@@ -106,7 +106,7 @@ function T.test_full_run_logs_and_rearms()
     assert(has("hit S perfect 300pts 0ms tick=4") and has("hit R perfect 300pts 0ms tick=7") and has("  S: perfect 1, great 0, good 0, early 0, miss 0, avg 0ms"), "REPORT:\n" .. report())
     assert(has("miss E tick=12"), report())
     assert(has("end complete score="), report())
-    local _, rearms = report():gsub("%[run%] armed Test chart", "")
+    local _, rearms = report():gsub("%[run%] armed Test rotation", "")
     assert(rearms == 2 and Run.State() == "armed", "re-armed after end")
 end
 
@@ -114,7 +114,7 @@ end
 -- the trigger ability's cast only.
 function T.test_typing_trigger_key_does_not_start()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     for _ = 1, 3 do key("A"); key("S"); ticks(1) end
     assert(Run.State() == "armed", "key presses without a cast: still armed")
     cast(501)
@@ -124,7 +124,7 @@ end
 
 function T.test_leaving_aborts()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     key("A")
     player.coordGrid = { x = 1, z = 1, level = 0, mapSquareX = 40, mapSquareZ = 40 }
     ticks(1)
@@ -140,7 +140,7 @@ end
 function T.test_relocate_on_trigger()
     local bar1 = myBar()
     local Run = setup({ bar1 })
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     -- Player moves S (sprite 502) from slot 2 (key S) to slot 9 bound to F.
     bar1[2] = Mock.slot("S", -1, 647, 988)
     bar1[9] = Mock.slot("F", 502, 899, 988)
@@ -156,33 +156,33 @@ end
 
 function T.test_report_capped()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     for _ = 1, 400 do Run.Log("filler") end
     Run.Save()
     local _, n = report():gsub("\n", "")
     assert(n + 1 == 300, "lines " .. (n + 1))
 end
 
-function T.test_test_chart_built_from_bar()
-    package.loaded["chart/builtin"] = nil
-    package.loaded["chart/normalize"] = nil
+function T.test_test_rotation_built_from_bar()
+    package.loaded["rotation/builtin"] = nil
+    package.loaded["rotation/normalize"] = nil
     local slots = {}
     for n = 1, 14 do slots[n] = { index = n, key = "K" .. n, spriteID = 23725 + n } end
     slots[3].spriteID = -1 -- empty slot is skipped
-    local raw = require("chart/builtin").FromBar({ index = 1, slots = slots })
-    local c, err = require("chart/normalize").Normalize(raw)
+    local raw = require("rotation/builtin").FromBar({ index = 1, slots = slots })
+    local c, err = require("rotation/normalize").Normalize(raw)
     assert(c, err)
     assert(c.steps[1].phase == "trigger" and c.steps[1].actions[1].spriteID == 23726, "trigger = slot 1")
     assert(c.steps[1].actions[1].name == "K1", "named by keybind")
     assert(#c.steps == 7 and c.steps[2].actions[1].spriteID == 23727 and c.steps[3].actions[1].spriteID == 23729,
         "skips empty slot 3")
     assert(c.steps[7].tick == 18, "3 ticks apart")
-    assert(require("chart/builtin").FromBar(nil) == nil, "no bar -> nil")
+    assert(require("rotation/builtin").FromBar(nil) == nil, "no bar -> nil")
 end
 
 function T.test_logs_every_press_with_clock()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     key("A")
     fire("Logic", { logicTick = 100 })
     ticks(2)
@@ -194,7 +194,7 @@ end
 
 function T.test_logs_serverlogic_rate()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     fire("Logic", { logicTick = 0 })
     ticks(3) -- three packets within the same 600 ms
     fire("Logic", { logicTick = 31 })
@@ -217,7 +217,7 @@ end
 
 function T.test_draws_cues_while_running_and_clears_on_leave()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     fire("Draw", { timeDeltaSecs = 0.016 })
     assert(#cueRects() == 0, "no cues while armed")
     key("A"); ticks(1); cast(501)
@@ -232,7 +232,7 @@ end
 
 function T.test_draw_errors_are_logged_once()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     key("A")
     local realNew = ui.Canvas.new
     ui.Canvas.new = function() error("boom in canvas") end
@@ -247,7 +247,7 @@ end
 
 function T.test_session_cast_grades_step()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     key("A")
     ticks(2); cast(501)  -- the trigger really cast on tick 2 (one tick later than assumed)
     ticks(2); key("S")
@@ -258,7 +258,7 @@ end
 
 function T.test_session_cast_unknown_struct()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     key("A")
     ticks(4)
     fire("VarTransmit", { var = { id = 4098 }, oldValue = -1, newValue = 42 })
@@ -273,7 +273,7 @@ end
 -- on tick 9 was logged as cast on tick 9). The cast tick comes from the clock, rounded.
 function T.test_cast_before_its_serverlogic_counts_for_that_tick()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     fire("Logic", { logicTick = 0 }); key("A")
     fire("Logic", { logicTick = 30 }); ticks(1); cast(501)
     fire("Logic", { logicTick = 60 }); ticks(1)
@@ -298,7 +298,7 @@ end
 
 function T.test_hit_shows_word_and_hud()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     fire("Logic", { logicTick = 0 }); key("A")
     fire("Logic", { logicTick = 30 }); ticks(1); cast(501)
     fire("Logic", { logicTick = 90 }); ticks(2); key("S")
@@ -319,14 +319,14 @@ end
 
 function T.test_armed_card_until_trigger()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     fire("Draw", { timeDeltaSecs = 0.016 })
     local l = shownLabels()
-    assert(l["Test chart"] and l["Starts when you press A (A)"], "armed card shown")
+    assert(l["Test rotation"] and l["Starts when you press A (A)"], "armed card shown")
     key("A"); ticks(1); cast(501)
     fire("Draw", { timeDeltaSecs = 0.016 })
     l = shownLabels()
-    assert(l["Test chart"] == nil and l["Starts when you press A (A)"] == nil, "card gone once running")
+    assert(l["Test rotation"] == nil and l["Starts when you press A (A)"] == nil, "card gone once running")
 end
 
 -- Final-review fixes (P3) ---------------------------------------------------------
@@ -335,7 +335,7 @@ function T.test_subscribed_once_at_load_never_changed()
     local Run = setup()
     local n = count("KeyDown") + count("ServerLogic") + count("Draw") + count("VarTransmit") + count("GameStateChanged")
     assert(n == 5, "subscribed at load: " .. n)
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     key("A")
     player.coordGrid = { x = 1, z = 1, level = 0, mapSquareX = 40, mapSquareZ = 40 }
     ticks(1)
@@ -346,7 +346,7 @@ end
 
 function T.test_logout_ends_run()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     key("A")
     fire("Draw", { timeDeltaSecs = 0.016 })
     fire("GameStateChanged", { oldState = GameState.GAME, newState = GameState.LOGINSCREEN })
@@ -422,7 +422,7 @@ local function tickRun(opts, resources)
     audio = { Play = function(res) played[#played + 1] = { res = res, at = Run.Now() }; return {} end }
     Plugin = { resources = resources }
     id.Sound = { ACS_INTERFACE_CLICK = 4057 }
-    assert(Run.Arm(chart(), opts))
+    assert(Run.Arm(rotation(), opts))
     local logic = 0
     key("A"); logic = 30; fire("Logic", { logicTick = logic }); ticks(1); cast(501)
     for _ = 1, 15 * 30 do -- 15 ticks of logic frames, no presses
@@ -453,7 +453,7 @@ function T.test_missing_sound_logged_once()
     local Run = setup()
     audio = { Play = function() return {} end }
     Plugin = { resources = { ribbon = {} } }
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     local logic = 0
     local function at(n) logic = logic + n; fire("Logic", { logicTick = logic }) end
     key("A"); at(30); ticks(1); cast(501)
@@ -464,17 +464,17 @@ function T.test_missing_sound_logged_once()
     audio, Plugin = nil, nil
 end
 
-function T.test_combo_test_chart_from_bar()
-    package.loaded["chart/builtin"] = nil
-    package.loaded["chart/normalize"] = nil
+function T.test_combo_test_rotation_from_bar()
+    package.loaded["rotation/builtin"] = nil
+    package.loaded["rotation/normalize"] = nil
     local keys = { "A", "S", "R", "E", "F", "G", "D", "T", "Q", "W", "2" }
     local slots = {}
     for n = 1, 14 do slots[n] = { index = n, key = keys[n] or "", spriteID = keys[n] and (23725 + n) or -1, objID = -1 } end
     slots[11].spriteID, slots[11].objID = -1, 48951 -- vuln bomb on key 2: seen in game with icon -1 + item ID
     slots[10].objID = 52581 -- ammo swap on W is an item too (icon 20914 + item ID)
-    local TestChart = require("chart/builtin")
-    local raw = TestChart.Combo({ index = 1, slots = slots })
-    local c, err = require("chart/normalize").Normalize(raw)
+    local TestRotation = require("rotation/builtin")
+    local raw = TestRotation.Combo({ index = 1, slots = slots })
+    local c, err = require("rotation/normalize").Normalize(raw)
     assert(c, err)
     assert(c.id == "test-combo" and c.steps[1].phase == "trigger" and c.steps[1].actions[1].name == "A", "trigger A")
     local function names(step) local out = {}
@@ -490,19 +490,19 @@ function T.test_combo_test_chart_from_bar()
     assert(bomb.kind == "item" and bomb.objID == 48951, "vuln bomb is an item")
     assert(c.steps[3].actions[1].kind == "item" and c.steps[3].actions[1].objID == 52581, "ammo swap is an item")
     slots[10].key = "X"
-    local none, missing = TestChart.Combo({ index = 1, slots = slots })
+    local none, missing = TestRotation.Combo({ index = 1, slots = slots })
     assert(none == nil and missing == "W", "missing keys reported: " .. tostring(missing))
     -- Keys on other bars count too (the vuln bomb may live on bar 4).
     slots[10].key = "W"
     slots[11].key = ""
     local bar4 = { index = 4, slots = { { index = 3, key = "2", spriteID = 14520, objID = 48951 } } }
-    local multi = TestChart.Combo({ { index = 1, slots = slots }, bar4 })
+    local multi = TestRotation.Combo({ { index = 1, slots = slots }, bar4 })
     assert(multi and multi.steps[5].actions[1].objID == 48951, "key 2 found on bar 4")
 end
 
 function T.test_arm_accepts_parsed_target_key()
     local Run = setup()
-    local raw = chart()
+    local raw = rotation()
     raw.steps[2].actions = { { kind = "target", name = "tc" } }
     assert(Run.Arm(raw, { targetKey = { key = "G", shift = false, ctrl = false, alt = false } }))
     key("A"); cast(501); ticks(1)
@@ -514,12 +514,12 @@ function T.test_result_callback_on_end()
     local Run = setup()
     local got = {}
     Run.OnResult(function(r) got[#got + 1] = r end)
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     key("A"); ticks(1); cast(501)
     ticks(2); key("S"); ticks(1); cast(502)
     ticks(12)
     assert(#got == 1, "one result: " .. #got)
-    assert(got[1].title == "Test chart" and got[1].rows[1].name == "S" and got[1].rows[1].perfect == 1, "summary")
+    assert(got[1].title == "Test rotation" and got[1].rows[1].name == "S" and got[1].rows[1].perfect == 1, "summary")
     Run.Disarm() -- armed again, nothing judged since: no second result
     assert(#got == 1, "no result for an unjudged re-arm")
     Run.OnResult(nil)
@@ -529,7 +529,7 @@ function T.test_hud_bar_option()
     local function hudX(hud)
         local Run = setup()
         require("view/overlay").PlayerSpot = function() return 100, 200 end
-        assert(Run.Arm(chart(), { hud = hud }))
+        assert(Run.Arm(rotation(), { hud = hud }))
         fire("Logic", { logicTick = 0 }); key("A")
         fire("Logic", { logicTick = 30 }); ticks(1); cast(501)
         fire("Logic", { logicTick = 90 }); ticks(2); key("S")
@@ -545,7 +545,7 @@ end
 -- Clicks are logged like key presses (a Rapid Fire run clicked by mouse, 2026-12-04, left no trace of them).
 function T.test_clicks_logged()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     local static = id.Component.TOPLEVEL_V2_COMBAT_BAR__GRAPHIC_2 % 65536
     local function native(fields) local u = newproxy(true); getmetatable(u).__index = fields; return u end
     fire("MiniMenuEntrySelected", { entry = native({ verbText = "Activate", componentData = native({
@@ -560,7 +560,7 @@ end
 -- Frame cost: every run's end logs frame-time stats from Draw's timeDeltaSecs, split armed / running.
 function T.test_frame_stats_logged_at_end()
     local Run = setup()
-    assert(Run.Arm(chart(), {}))
+    assert(Run.Arm(rotation(), {}))
     fire("Draw", { timeDeltaSecs = 0.016 })
     key("A"); ticks(1); cast(501)
     fire("Draw", { timeDeltaSecs = 0.020 })

@@ -174,7 +174,7 @@ local function armedView(setupIndex)
     local function A(name, sprite) return { kind = "ability", name = name, spriteID = sprite, key = name } end
     return {
         bars = { BAR1 },
-        chart = { title = "Necro opener", steps = {
+        rotation = { title = "Necro opener", steps = {
             { index = 1, phase = "setup", actions = { A("Conjure army", 1) } },
             { index = 2, phase = "setup", actions = { { kind = "text", name = "Enter portal" } } },
             { index = 3, phase = "setup", actions = { A("Life transfer", 2) } },

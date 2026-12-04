@@ -35,18 +35,18 @@ local function rowsFromString(text)
     return rows
 end
 
----@param chart Chart
+---@param rotation Rotation
 ---@param score table Score instance
 ---@param reason string the judge's end reason: "complete" clears; "misses" / "disarmed" rank E
 ---@return table|nil result nil when no step was judged; `grade` is the clear rank
-function Results.FromScore(chart, score, reason)
+function Results.FromScore(rotation, score, reason)
     if score.judged == 0 then return nil end
     local rows = {}
     for i, r in ipairs(score:Summary()) do
         rows[i] = { name = r.name, perfect = r.perfect, great = r.great, good = r.good, early = r.early, miss = r.miss,
                     notOnBar = r.notOnBar, avgMs = Score.AvgMs(r) }
     end
-    return { chartID = chart.id, title = chart.title, points = score.points, accuracy = score:Accuracy(),
+    return { rotationID = rotation.id, title = rotation.title, points = score.points, accuracy = score:Accuracy(),
              grade = score:Rank(reason == "complete"), bestCombo = score.bestCombo, rows = rows }
 end
 
@@ -72,6 +72,7 @@ function Results.Last()
     if type(stored) ~= "table" then return nil end
     local r = {}
     for k, v in pairs(stored) do r[k] = v end
+    r.rotationID, r.chartID = r.rotationID or r.chartID, nil -- results saved before the chart -> rotation rename
     r.rows = rowsFromString(type(stored.rows) == "string" and stored.rows or "")
     return r
 end

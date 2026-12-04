@@ -9,8 +9,8 @@ It runs at the **War's Retreat combat dummies** only: it is for practising a rot
 
 ## How it works
 
-1. Open the plugin from its ribbon icon and pick a chart (a rotation) on the **Charts** tab.
-2. The plugin finds every ability and item of that chart on your action bars (all 5) and in your backpack, and
+1. Open the plugin from its ribbon icon and pick a rotation on the **Rotations** tab.
+2. The plugin finds every ability and item of that rotation on your action bars (all 5) and in your backpack, and
    lists anything that is missing.
 3. Press **Start**. Do the setup steps on the checklist (pre-pot, attack the dummy, ...), then use the first
    ability of the rotation: the run starts on its cast.
@@ -38,11 +38,11 @@ It runs at the **War's Retreat combat dummies** only: it is for practising a rot
 
   **E** is a run that was not cleared: it ended on too many misses, or was stopped.
 
-## Charts
+## Rotations
 
-A few test charts are built in. More can be imported: paste a chart code (`DDR1;...`) on the Charts tab and press
+A few test rotations are built in. More can be imported: paste a rotation code (`DDR1;...`) on the Rotations tab and press
 **Import**. Codes are plain text, so they can be shared anywhere. The format is read by
-[`src/chart/code.lua`](src/chart/code.lua).
+[`src/rotation/code.lua`](src/rotation/code.lua).
 
 ## Settings
 
@@ -65,7 +65,7 @@ through the game's sound-effects volume.
 ## Fair play
 
 - **War's Retreat only.** The trainer shows nothing anywhere else, and nothing inside instances.
-- **Charts are fixed.** The plugin never reads your adrenaline, buffs, health or the boss to decide what to show.
+- **Rotations are fixed.** The plugin never reads your adrenaline, buffs, health or the boss to decide what to show.
 - **It never acts for you.** It does not click or press anything, and its overlay does not block or change your
   action bar: you play exactly as normal.
 - Typing in a chat box cannot start a run or tick off a step: abilities count on their real cast, not the key.

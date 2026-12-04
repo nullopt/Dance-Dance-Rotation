@@ -136,6 +136,7 @@ function Mock.install(bars, extras)
     PersistentDB = {}
     function PersistentDB:Set(key, value) Mock.db[key] = value return true end
     function PersistentDB:Get(key) return Mock.db[key] end
+    function PersistentDB:Delete(key) Mock.db[key] = nil return true end
     Mock.created = { LAYER = 0, RECTANGLE = 0, LABEL = 0, PANEL = 0, BUTTON = 0, GROUPBOX = 0, CANVAS = 0, SPRITE = 0 }
     -- Canvas: records draw calls in `ops` ({kind, x, y, w, h, ...}); Clear empties them.
     ui.Canvas = { new = function(parent, cat, dyn)

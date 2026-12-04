@@ -2,8 +2,8 @@
 -- real ability casts (VarClient 4098, verified on Beta: one event per cast, on the cast tick, none for an
 -- ignored press) with Cast(icon, tick), and call Advance each server tick before that tick's casts.
 -- An ability trigger starts the run on its cast (tick0 = cast tick - 1); item/target triggers on the press.
--- Timeline anchor "chart tick k was really cast on tick t": starts at (tick0 + 1, 0) for the trigger,
--- then moves to every real cast matched to the chart, so nothing drifts.
+-- Timeline anchor "rotation tick k was really cast on tick t": starts at (tick0 + 1, 0) for the trigger,
+-- then moves to every real cast matched to the rotation, so nothing drifts.
 --   ready R   = anchor.t + (step.tick - anchor.k)   (the tick the step should be cast on)
 --   Castable  = R - 1                                (press window: a press is cast on the next tick)
 -- Abilities hit or miss on the cast: R - 1 .. R + 1 is a hit, none by R + 2 = miss (R - 1: a press just
@@ -20,13 +20,13 @@ Judge.__index = Judge
 
 local AUTO_END_MISSES = 5
 -- Casts and presses more than one GCD (3 ticks) before a step's window are not for that step: the
--- player skipped ahead or cast off-chart. Without this bound one stray cast jumps the timeline forward.
+-- player skipped ahead or cast off-rotation. Without this bound one stray cast jumps the timeline forward.
 local EARLY_LIMIT = 3
 
----@param chart Chart
+---@param rotation Rotation
 ---@param locations table<string, {primary: table, alts: table[]}>
-function Judge.new(chart, locations)
-    local self = setmetatable({ chart = chart, locations = locations, state = "armed", setupIndex = 1,
+function Judge.new(rotation, locations)
+    local self = setmetatable({ rotation = rotation, locations = locations, state = "armed", setupIndex = 1,
                                 records = {}, misses = 0, lastHit = {}, anchor = nil, triggerCast = false }, Judge)
     return self
 end
@@ -51,14 +51,14 @@ local function triggerActions(step)
     return out
 end
 
-local function triggerStep(chart)
-    for _, step in ipairs(chart.steps) do if step.phase == "trigger" then return step end end
+local function triggerStep(rotation)
+    for _, step in ipairs(rotation.steps) do if step.phase == "trigger" then return step end end
     return nil
 end
 
 -- False when the trigger can never be pressed (its ability/item is not on the bars or backpack).
 function Judge:CanStart()
-    local step = triggerStep(self.chart)
+    local step = triggerStep(self.rotation)
     if step == nil then return false end
     for _, a in ipairs(triggerActions(step)) do
         if a.kind == "target" or self.locations[a.key] ~= nil then return true end
@@ -76,11 +76,11 @@ function Judge:isMissing(action)
     return action.kind ~= "target" and self.locations[action.key] == nil
 end
 
--- Start the run: chart tick 0 is cast on tick0 + 1.
+-- Start the run: rotation tick 0 is cast on tick0 + 1.
 function Judge:start(events, tick0, triggerCast)
     self.state, self.tick0, self.triggerCast = "running", tick0, triggerCast == true
     self.anchor = { time = tick0 + 1, tick = 0 }
-    for _, s in ipairs(self.chart.steps) do
+    for _, s in ipairs(self.rotation.steps) do
         if s.phase == "timed" then
             self.records[#self.records + 1] = { step = s, done = {}, cast = {}, pressDelay = {}, stepDone = false }
         end
@@ -96,7 +96,7 @@ end
 -- `done(action)` says whether this input completes the action.
 function Judge:armedInput(done, startTick)
     local events = {}
-    local steps = self.chart.steps
+    local steps = self.rotation.steps
     local i, skipped = self.setupIndex, {}
     while steps[i] ~= nil and steps[i].phase == "setup" do
         local step = steps[i]
@@ -115,7 +115,7 @@ function Judge:armedInput(done, startTick)
         end
         i = i + 1
     end
-    local trig = triggerStep(self.chart)
+    local trig = triggerStep(self.rotation)
     if trig ~= nil then
         for _, a in ipairs(triggerActions(trig)) do
             if done(a) then return self:start(events, startTick, a.kind == "ability") end
@@ -240,7 +240,7 @@ function Judge:Cast(icon, tick)
     end
     if self.state ~= "running" then return {} end
     if not self.triggerCast then
-        local trig = triggerStep(self.chart)
+        local trig = triggerStep(self.rotation)
         if trig ~= nil and abilityIndex(trig, icon) ~= nil and tick <= self.tick0 + EARLY_LIMIT then
             self.triggerCast = true
             self.anchor = { time = tick, tick = 0 }

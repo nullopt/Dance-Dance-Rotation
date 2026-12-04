@@ -1,5 +1,5 @@
 -- The plugin's pages (P4), built with PrettyUI:
---   ribbon page (client Plugins window): tabs Charts (list, paste + Import, requirements, Start/Stop/Delete,
+--   ribbon page (client Plugins window): tabs Rotations (list, paste + Import, requirements, Start/Stop/Delete,
 --   status) and Results (last run);
 --   settings page (client settings cog): filled by view/settingspage.
 -- A page is built once per layer event (the client re-sends the layer when it reopens it) and then updated in
@@ -8,8 +8,8 @@
 -- The requirements table follows bar and backpack changes (game/watch). Everything is logged by view/uilog.
 local ActionBar = require("game/actionbar")
 local Backpack = require("game/backpack")
-local Chart = require("chart/normalize")
-local Library = require("chart/library")
+local Rotation = require("rotation/normalize")
+local Library = require("rotation/library")
 local Locator = require("run/locator")
 local Results = require("store/results")
 local Score = require("run/score")
@@ -22,7 +22,7 @@ local Watch = require("game/watch")
 local Window = {}
 
 local REFS = { content = "ddr-window-content", settings = "ddr-window-settings", logic = "ddr-window-logic" }
-local EMPTY_RESULT = "No runs yet. Pick a chart and press Start at War's Retreat."
+local EMPTY_RESULT = "No runs yet. Pick a rotation and press Start at War's Retreat."
 
 local deps                -- { arm = fun(raw, opts) -> ok, msg, disarm = fun() }
 local contentView, settingsView
@@ -46,7 +46,7 @@ local function targetKeyText()
     return ok and text ~= "" and text or "Target Cycle key"
 end
 
--- Requirement rows for a chart: ok (boolean, drawn as a sprite by markCell), name, where it is.
+-- Requirement rows for a rotation: ok (boolean, drawn as a sprite by markCell), name, where it is.
 -- The game font has no check glyphs (✔ ✘ drew "?" in game, 2026-12-04): draw game sprites instead, the
 -- tick UnifiedLogs uses (MAD_MAY_16_ICON_CASE_COMPLETE) and a cross (TRH190_ICON_CROSS).
 local TICK_SPRITE, CROSS_SPRITE, MARK_SIZE = 26606, 25889, 16
@@ -62,10 +62,10 @@ end
 local function requirementRows(id)
     local bars = ActionBar.ReadBars()
     local raw, err = Library.Build(id, bars)
-    if raw == nil then return { { ok = false, name = err or "can't build chart", where = "" } } end
-    local chart, cerr = Chart.Normalize(raw)
-    if chart == nil then return { { ok = false, name = cerr or "invalid chart", where = "" } } end
-    local _, checklist = Locator.Locate(chart, bars, Backpack.ReadSlots(), Settings.Get().itemPref)
+    if raw == nil then return { { ok = false, name = err or "can't build rotation", where = "" } } end
+    local rotation, cerr = Rotation.Normalize(raw)
+    if rotation == nil then return { { ok = false, name = cerr or "invalid rotation", where = "" } } end
+    local _, checklist = Locator.Locate(rotation, bars, Backpack.ReadSlots(), Settings.Get().itemPref)
     local rows = {}
     for i, c in ipairs(checklist) do
         local where = c.text == "target" and targetKeyText() or c.text
@@ -82,7 +82,7 @@ local function listEntries()
     return out
 end
 
-local function refreshCharts()
+local function refreshRotations()
     safely(function() w.list:SetEntries(listEntries()) end)
     safely(function() w.requirements:SetRows(requirementRows(Library.Selected())) end)
 end
@@ -99,7 +99,7 @@ local function onImport()
     if ok and id ~= nil then
         Library.Select(id)
         safely(function() w.field:SetText("") end)
-        refreshCharts()
+        refreshRotations()
     end
     setStatus(msg)
 end
@@ -107,7 +107,7 @@ end
 local function onStart()
     local id = Library.Selected()
     local raw, err = Library.Build(id, ActionBar.ReadBars())
-    if raw == nil then setStatus(err or "can't build chart"); return end
+    if raw == nil then setStatus(err or "can't build rotation"); return end
     local ok, msg = deps.arm(raw, Settings.ToSessionOpts())
     setStatus(ok and ("Armed " .. titleOf(id) .. ": press the trigger to start") or msg)
 end
@@ -119,10 +119,10 @@ end
 
 local function onDelete()
     local id = Library.Selected()
-    if Library.IsBuiltin(id) then setStatus("Built-in charts can't be deleted"); return end
+    if Library.IsBuiltin(id) then setStatus("Built-in rotations can't be deleted"); return end
     local title = titleOf(id)
     if Library.Delete(id) then
-        refreshCharts()
+        refreshRotations()
         setStatus("Deleted " .. title)
     end
 end
@@ -172,7 +172,7 @@ local function grow(page, growers)
 end
 
 -- `t` registers each widget with the page's resize skeleton and returns it.
-local function buildCharts(page, width, t)
+local function buildRotations(page, width, t)
     w.list = t(page:AddList({
         maxSelected = 1,
         height = LIST_HEIGHT,
@@ -183,7 +183,7 @@ local function buildCharts(page, width, t)
             safely(function() w.requirements:SetRows(requirementRows(entryID)) end)
         end,
     }))
-    w.field = t(page:AddTextField({ placeholder = "Paste a chart code from the website...", maxLength = 8000 }))
+    w.field = t(page:AddTextField({ placeholder = "Paste a rotation code from the website...", maxLength = 8000 }))
     t(page:AddSimpleButton("Import", guarded("Import", onImport)))
     w.requirements = t(page:AddTable({
         width = width,
@@ -201,7 +201,7 @@ local function buildCharts(page, width, t)
     t(page:AddSimpleButton("Start", guarded("Start", onStart)))
     t(page:AddSimpleButton("Stop", guarded("Stop", onStop), { inline = true }))
     t(page:AddSimpleButton("Delete", guarded("Delete", onDelete), { inline = true }))
-    w.status = t(page:AddText("Ready: pick a chart and press Start (War's Retreat only)"))
+    w.status = t(page:AddText("Ready: pick a rotation and press Start (War's Retreat only)"))
     grow(page, {
         { base = LIST_HEIGHT, set = function(h) w.list:SetSize(nil, h, w.list.widthAnchor, 0) end },
         { base = REQUIREMENTS_HEIGHT, set = function(h) w.requirements:SetSize(nil, h) end },
@@ -243,13 +243,13 @@ local function buildContent(parent, sk, onTab)
     -- scrollbar (PrettyUI's defaults are 12 above and 14 below). The tab pages scroll on their own.
     contentView = prettyui.SimpleView.new(parent, { categoryID = "auto", width = parent.width, height = parent.height,
         layout = { startY = VIEW_TOP, paddingBottom = VIEW_BOTTOM } })
-    local tabs = contentView:AddTabs({ { text = "Charts" }, { text = "Results" } },
+    local tabs = contentView:AddTabs({ { text = "Rotations" }, { text = "Results" } },
         { height = parent.height - VIEW_TOP - VIEW_BOTTOM, onChange = onTab })
     w.tabs = tabs
     safely(function() tabs:SetScrollable(true) end)
     for i = 1, 2 do sk:Track({ root = tabs:GetTab(i).visual }) end
     local width = parent.width - 40
-    buildCharts(tabs:GetPage(1), width, tracker(sk, 1))
+    buildRotations(tabs:GetPage(1), width, tracker(sk, 1))
     buildResults(tabs:GetPage(2), width, tracker(sk, 2))
     if Results.TakeUnseen() then tabs:SetActive(2) end
 end
@@ -267,7 +267,7 @@ end
 -- PrettyUI page each time froze the client, so while events keep coming each step only draws the page's
 -- placeholder blocks (view/skeleton), and the latest layer is built once the events have been quiet for
 -- QUIET_TICKS logic ticks (30 = one 600 ms server tick). A built page is measured on the next Logic tick,
--- once the client has laid it out, and again when the Charts/Results tab changes.
+-- once the client has laid it out, and again when the Rotations/Results tab changes.
 local QUIET_TICKS = 10
 local logicTick                 -- latest Logic tick; nil until the first one arrives
 local layers = {}               -- per page: { build, group, skeleton, layer, measure, pending, lastEvent }

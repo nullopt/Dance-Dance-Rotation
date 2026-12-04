@@ -2,8 +2,8 @@
 local T = {}
 
 local function load()
-    for _, m in ipairs({ "run/locator", "chart/normalize", "game/keylabel" }) do package.loaded[m] = nil end
-    return require("run/locator"), require("chart/normalize")
+    for _, m in ipairs({ "run/locator", "rotation/normalize", "game/keylabel" }) do package.loaded[m] = nil end
+    return require("run/locator"), require("rotation/normalize")
 end
 
 local function slot(index, key, spriteID, objID, visible)
@@ -18,16 +18,16 @@ local function bar(index, slots)
     return { index = index, interfaceID = 1429 + index, slots = full }
 end
 
-local function chartOf(actions)
-    local _, Chart = load()
-    local c = assert(Chart.Normalize({ id = "t", title = "t", steps = {
+local function rotationOf(actions)
+    local _, Rotation = load()
+    local c = assert(Rotation.Normalize({ id = "t", title = "t", steps = {
         { phase = "trigger", actions = actions } } }))
     return c
 end
 
 local function locate(actions, bars, pack, pref)
     local L = load()
-    local c = chartOf(actions)
+    local c = rotationOf(actions)
     return L.Locate(c, bars, pack, pref or "bar")
 end
 
@@ -76,8 +76,8 @@ function T.test_unparsable_label()
 end
 
 function T.test_target_and_text_and_duplicates()
-    local L, Chart = load()
-    local c = assert(Chart.Normalize({ id = "t", title = "t", steps = {
+    local L, Rotation = load()
+    local c = assert(Rotation.Normalize({ id = "t", title = "t", steps = {
         { phase = "setup", actions = { { kind = "text", name = "Enter portal" } } },
         { phase = "trigger", actions = { { kind = "ability", spriteID = 500, name = "grico" } } },
         { phase = "timed", tick = 3, actions = { { kind = "target", name = "tc" } } },
@@ -92,9 +92,9 @@ end
 
 -- An either-or step (anyOf) is one checklist row: ticked with the first option found, else missing.
 function T.test_anyof_step_is_one_row()
-    local L, Chart = load()
+    local L, Rotation = load()
     local function run(bars)
-        local c = assert(Chart.Normalize({ id = "t", title = "t", steps = {
+        local c = assert(Rotation.Normalize({ id = "t", title = "t", steps = {
             { phase = "trigger", anyOf = true, actions = {
                 { kind = "ability", spriteID = 20185, name = "Death's Swiftness" },
                 { kind = "ability", spriteID = 20186, name = "Death's Swiftness" } } } } }))

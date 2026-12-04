@@ -1,11 +1,11 @@
--- DDR1 chart codes: one pasteable line that carries a whole chart (the v1 <-> v2 contract, P4 spec).
+-- DDR1 rotation codes: one pasteable line that carries a whole rotation (the v1 <-> v2 contract, P4 spec).
 --   DDR1;id=<id>[;title=..][;style=..]|<step>|<step>...
 --   step   = <phase>[<tick>][/<flags>]:<action>[+<action>...][~<note>]   (split at the first ~)
 --   phase  = s (setup) | g (trigger) | t<tick> (timed, tick >= 1);  flags: a anyOf, S/R/E stall/release/equip
 --   action = a<spriteID>[@name] | i<objID>[@name] | t[@name] | x<text>
 -- Reserved characters % | ; : + ~ / @ = are percent-encoded inside fields. Decode never errors.
--- Returns the raw chart table; Chart.Normalize validates phase order and ticks.
-local ChartCode = {}
+-- Returns the raw rotation table; Rotation.Normalize validates phase order and ticks.
+local RotationCode = {}
 
 local MODS = { S = "stall", R = "release", E = "equip" }
 local MOD_FLAGS = { stall = "S", release = "R", equip = "E" }
@@ -106,7 +106,7 @@ end
 ---@param code string|nil
 ---@return table|nil raw
 ---@return string|nil err
-function ChartCode.Decode(code)
+function RotationCode.Decode(code)
     if type(code) ~= "string" then return nil, "not a DDR1 code" end
     code = code:match("^%s*(.-)%s*$")
     local fields = split(code, "|")
@@ -121,8 +121,8 @@ function ChartCode.Decode(code)
             if k == "id" or k == "title" or k == "style" then raw[k] = v end
         end
     end
-    if raw.id == nil or raw.id == "" then return nil, "code has no chart id" end
-    if #fields < 2 then return nil, "chart has no steps" end
+    if raw.id == nil or raw.id == "" then return nil, "code has no rotation id" end
+    if #fields < 2 then return nil, "rotation has no steps" end
     for i = 2, #fields do
         local step, err = decodeStep(fields[i], i - 1)
         if step == nil then return nil, err end
@@ -138,9 +138,9 @@ local function encodeAction(a)
     return head
 end
 
----@param raw table chart table (v1 shape)
+---@param raw table rotation table (v1 shape)
 ---@return string code
-function ChartCode.Encode(raw)
+function RotationCode.Encode(raw)
     local header = { "DDR1", "id=" .. encodeField(raw.id) }
     if raw.title ~= nil then header[#header + 1] = "title=" .. encodeField(raw.title) end
     if raw.style ~= nil then header[#header + 1] = "style=" .. encodeField(raw.style) end
@@ -158,4 +158,4 @@ function ChartCode.Encode(raw)
     return table.concat(parts, "|")
 end
 
-return ChartCode
+return RotationCode

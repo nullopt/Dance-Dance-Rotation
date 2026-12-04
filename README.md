@@ -1,5 +1,7 @@
 # Dance Dance Rotation
 
+<img width="1280" height="720" alt="logo" src="https://github.com/user-attachments/assets/771a3f9d-f865-4aa8-b2a6-209b107e91cb" />
+
 A RuneScape 3 plugin that turns a PvM rotation into a rhythm game on your own action bars. Squares fall onto the
 real slots of your abilities. Press each one as its square lands and turns green, and keep your combo going.
 
@@ -17,6 +19,8 @@ for practising a rotation, not for playing one in a real fight.
    border, which helps when bars are stacked.
 5. When the run ends, the **Results** tab shows your clear rank, accuracy, best combo and, per ability, how many
    presses were Perfect, Great, Good, Early or missed and how late they were on average.
+   
+<img width="783" height="754" alt="rs2client_wVs6cw26MJ" src="https://github.com/user-attachments/assets/2cf344d1-bb74-42ee-a5ef-b7f57d25f52e" />
 
 ## Scoring
 

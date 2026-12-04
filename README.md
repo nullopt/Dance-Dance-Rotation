@@ -5,8 +5,7 @@
 A RuneScape 3 plugin that turns a PvM rotation into a rhythm game on your own action bars. Squares fall onto the
 real slots of your abilities. Press each one as its square lands and turns green, and keep your combo going.
 
-Built on the official RS3 Client Plugin API (Lua). It runs at the **War's Retreat combat dummies** only: it is
-for practising a rotation, not for playing one in a real fight.
+It runs at the **War's Retreat combat dummies** only: it is for practising a rotation, not for playing one in a real fight.
 
 ## How it works
 

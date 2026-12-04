@@ -1,0 +1,11 @@
+{
+    "name": "Dance Dance Rotation",
+    "version": "0.0.1",
+    "contactEmailAddress": "nullgpt@protonmail.com",
+    "requiredDependencies": {
+        "prettyui": "prettyui"
+    },
+    "optionalDependencies": {},
+    "hasRibbonIcon": true,
+    "hasSettingsIcon": true
+}

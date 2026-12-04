@@ -1,0 +1,9 @@
+# Track only the plugin, its tests, the dev tools, the README and the LuaLS config; everything else stays local.
+/*
+!/src/
+!/tests/
+!/dev/
+!/.luarc.json
+!/README.md
+!/.gitignore
+!/.gitattributes

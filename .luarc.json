@@ -1,0 +1,15 @@
+{
+    "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+    "runtime.version": "Lua 5.4",
+    "workspace.library": [
+        "../runescape-api-stubs/types.lua",
+        "../runescape-api-stubs/generated/",
+        "../LuaAddons/prettyui-luals-addon/library/"
+    ],
+    "workspace.checkThirdParty": false,
+    "workspace.ignoreDir": [
+        "docs",
+        ".claude",
+        ".superpowers"
+    ]
+}
